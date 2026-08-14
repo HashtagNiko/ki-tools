@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Pitch-Karten · WEG Markdorfer Straße 20–24</title>
+<style>
+  :root{
+    --olive:#687451; --olive-deep:#4E573C; --olive-soft:#E9EBE2;
+    --orange:#EB762D; --orange-soft:#FBE9DC;
+    --paper:#F5F3EC; --card:#FFFFFF; --ink:#26291F; --muted:#8A8A82; --line:#DDD9CE;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overscroll-behavior:none}
+  body{font-family:Inter,-apple-system,'Segoe UI',Roboto,sans-serif;background:var(--paper);color:var(--ink);
+       display:flex;flex-direction:column;user-select:none;touch-action:pan-y}
+  /* ---------- Topbar ---------- */
+  header{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:2px solid var(--olive)}
+  .brand{font-weight:800;font-size:16px;color:var(--olive);letter-spacing:-.01em;white-space:nowrap}
+  .brand span{font-weight:400}
+  .progress{flex:1;display:flex;gap:4px;align-items:center}
+  .seg{height:5px;flex:1;background:var(--line);border-radius:3px;transition:background .25s}
+  .seg.done{background:var(--olive)}
+  .seg.qa.done{background:var(--orange)}
+  .timer{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;color:var(--olive-deep);
+         background:var(--olive-soft);border:none;border-radius:8px;padding:7px 12px;cursor:pointer;font-family:inherit}
+  .timer.run{background:var(--orange-soft);color:var(--orange)}
+  /* ---------- Stage ---------- */
+  main{flex:1;position:relative;overflow:hidden}
+  .card{position:absolute;inset:0;padding:26px 34px 20px;display:flex;flex-direction:column;
+        opacity:0;transform:translateX(28px);pointer-events:none;transition:opacity .22s ease,transform .22s ease;overflow-y:auto}
+  .card.active{opacity:1;transform:none;pointer-events:auto}
+  .card.back{transform:translateX(-28px)}
+  @media (prefers-reduced-motion: reduce){.card{transition:none;transform:none}}
+  .eyebrow{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .eyebrow .tag{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--olive)}
+  .card.qa-card .eyebrow .tag{color:var(--orange)}
+  .dur{font-size:12px;font-weight:700;color:var(--olive-deep);background:var(--olive-soft);padding:3px 10px;border-radius:999px}
+  h1{font-size:clamp(24px,3.4vw,34px);font-weight:800;letter-spacing:-.02em;color:var(--olive-deep);margin-bottom:14px;line-height:1.15}
+  .card.qa-card h1{font-weight:700;font-style:italic}
+  ul{list-style:none;display:flex;flex-direction:column;gap:10px;max-width:860px}
+  li{font-size:clamp(17px,2.3vw,22px);line-height:1.42;padding-left:22px;position:relative}
+  li::before{content:"";position:absolute;left:2px;top:.58em;width:9px;height:9px;border-radius:2px;background:var(--olive)}
+  li.q::before{background:var(--orange);border-radius:50%}
+  li b{color:var(--olive-deep)}
+  .say{border-left:4px solid var(--orange);background:var(--card);padding:10px 16px;border-radius:0 10px 10px 0;
+       font-style:italic;font-size:clamp(16px,2.1vw,20px);line-height:1.45;color:#3a3d33;margin:4px 0 4px 0;max-width:860px}
+  .say small{display:block;font-style:normal;font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--orange);margin-bottom:3px}
+  .note{margin-top:auto;padding-top:12px;font-size:14px;color:var(--muted)}
+  /* Cover card */
+  .cover{justify-content:center;text-align:center;align-items:center}
+  .cover .motto{font-size:clamp(30px,5vw,52px);font-weight:800;letter-spacing:-.03em;color:var(--olive-deep);line-height:1.1}
+  .cover .motto em{font-style:normal;color:var(--orange)}
+  .cover .meta{margin-top:16px;font-size:clamp(15px,2vw,19px);color:var(--muted)}
+  .cover ul{margin-top:26px;text-align:left}
+  /* ---------- Bottombar ---------- */
+  footer{display:flex;align-items:center;gap:14px;padding:12px 18px;border-top:1px solid var(--line);background:var(--paper)}
+  .spk{display:flex;align-items:center;gap:8px}
+  .spk-label{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .spk-btn{font-family:inherit;font-weight:800;font-size:16px;border:2px solid var(--line);background:var(--card);
+           color:var(--muted);border-radius:12px;padding:10px 20px;min-width:118px;cursor:pointer;transition:all .15s}
+  .spk-btn[data-v="Niko"]{border-color:var(--olive);background:var(--olive);color:#fff}
+  .spk-btn[data-v="Emre"]{border-color:var(--orange);background:var(--orange);color:#fff}
+  .spk-btn[data-v="Beide"]{border-color:var(--olive-deep);background:linear-gradient(100deg,var(--olive) 50%,var(--orange) 50%);color:#fff}
+  .counter{margin-left:auto;font-size:14px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+  .nav{display:flex;gap:10px}
+  .nav button{font-family:inherit;border:none;border-radius:12px;width:64px;height:48px;font-size:22px;font-weight:800;cursor:pointer;
+              background:var(--olive-soft);color:var(--olive-deep);transition:background .15s}
+  .nav button.next{background:var(--olive);color:#fff;width:96px}
+  .nav button:disabled{opacity:.35;cursor:default}
+  .nav button:focus-visible,.spk-btn:focus-visible,.timer:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+  /* Tap zones */
+  .zone{position:absolute;top:0;bottom:0;width:18%;z-index:5}
+  .zone.left{left:0}.zone.right{right:0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">HB <span>Verwaltung</span></div>
+  <div class="progress" id="progress"></div>
+  <button class="timer" id="timer" title="Stoppuhr Start/Pause">00:00</button>
+</header>
+
+<main id="stage">
+  <div class="zone left" id="zoneL"></div>
+  <div class="zone right" id="zoneR"></div>
+</main>
+
+<footer>
+  <div class="spk">
+    <span class="spk-label">Es spricht</span>
+    <button class="spk-btn" id="spkBtn" data-v="">offen</button>
+  </div>
+  <span class="counter" id="counter"></span>
+  <div class="nav">
+    <button id="prev" aria-label="Zurück">‹</button>
+    <button id="next" class="next" aria-label="Weiter">›</button>
+  </div>
+</footer>
+
+<script>
+const CARDS = [
+{ id:"cover", cover:true, spk:"Beide", html:`
+  <div class="motto">Hausverwaltung<br><em>neu gedacht.</em></div>
+  <div class="meta">WEG Markdorfer Stra\u00dfe 20\u201324 \u00b7 aoETV Do, 20.08.2026, 16:00 Uhr<br>Gasthaus Gehrenbergblick, FN-Kluftern \u00b7 ca. 13\u201315 Min. inkl. Publikumsfrage</div>
+  <ul>
+    <li>15:30 Uhr vor Ort sein und den Raum ansehen</li>
+    <li>Handouts verteilen (55 St\u00fcck)</li>
+    <li>Stoppuhr oben rechts starten</li>
+  </ul>`},
+{ id:"k1", spk:"Niko", tag:"Karte 1", dur:"0,5 Min.", title:"Begr\u00fc\u00dfung & Dank", html:`
+  <ul>
+    <li>Guten Abend \u2013 herzlichen Dank an Frau Brilsky, Herrn Beurer und an Sie alle f\u00fcr die M\u00f6glichkeit, uns heute pers\u00f6nlich vorstellen zu d\u00fcrfen.</li>
+    <li>Wir sind Nikola Krnic und Emre Doganer von HB Verwaltung aus Friedrichshafen \u2013 und wir m\u00f6chten nicht mit Folien beginnen, sondern mit einer Frage an Sie.</li>
+  </ul>`},
+{ id:"k2", spk:"Niko", tag:"Karte 2", dur:"1\u20132 Min.", title:"Offene Frage in die Versammlung", html:`
+  <div class="say"><small>W\u00f6rtlich</small>Was kommt Ihnen als Erstes in den Sinn, wenn ich Ihnen jetzt die Frage stelle: Woran denken Sie bei einer schlechten Hausverwaltung?</div>
+  <ul>
+    <li>Kurz aushalten, dass es einen Moment still ist \u2013 die Antworten kommen.</li>
+    <li>Zwei bis drei Antworten aufnehmen, jeweils kurz wiederholen (\u201ENicht erreichbar \u2013 h\u00f6ren wir oft.\u201C) und sich die <b>Stichworte f\u00fcr Karte 5 und den Abschluss merken</b>.</li>
+    <li>Freundlich deckeln, wenn es ausufert: \u201EIch glaube, wir wissen alle, wohin die Reise geht.\u201C</li>
+  </ul>`},
+{ id:"k3", spk:"Niko", tag:"Karte 3", dur:"2 Min.", title:"\u00dcberleitung & Vorstellung Niko", html:`
+  <ul>
+    <li>Genau aus diesen Gr\u00fcnden haben wir HB Verwaltung ins Leben gerufen. <b>Wir sa\u00dfen auf Ihrer Seite:</b> als Eigent\u00fcmer, deren Verwalter nicht erreichbar war \u2013 und wenn doch, kamen Antworten, die mehr Fragen aufgeworfen haben, als sie beantwortet haben.</li>
+    <li>Ich hatte pers\u00f6nlich als Eigent\u00fcmer mit Wohnungseigent\u00fcmergemeinschaften zu tun \u2013 ich kenne beide Seiten des Tisches.</li>
+    <li>Beruflich komme ich aus <b>zehn Jahren Hotelmanagement in M\u00fcnchen und Friedrichshafen</b> \u2013 die Haustechnik war dort mein Bereich, vom laufenden Betrieb bis zur Begleitung von Bauphasen.</li>
+    <li>Zuletzt habe ich das <b>Facility Management eines IT-Unternehmens</b> mit zwei Standorten in Friedrichshafen und Kressbronn verantwortet.</li>
+    <li>Heute bin ich <b>zertifizierter Verwalter nach \u00a7 26a WEG</b> und bilde als Dozent selbst angehende Hausverwalter aus.</li>
+  </ul>
+  <div class="note">\u2192 \u00dcbergabe an Emre</div>`},
+{ id:"k4", spk:"Emre", tag:"Karte 4", dur:"1 Min.", title:"Vorstellung Emre", html:`
+  <ul>
+    <li>Mein Name ist Emre Doganer. Ich habe <b>Betriebs- und Volkswirtschaft in Konstanz</b> studiert und bin f\u00fcr eine Vertriebsposition nach Friedrichshafen gezogen \u2013 inzwischen bin ich hier verheiratet und <b>selbst Eigent\u00fcmer in einer WEG</b>. Ich wei\u00df also aus eigener Erfahrung, wor\u00fcber wir heute sprechen.</li>
+    <li>Bei HB Verwaltung bin ich als Betriebswirt im Backoffice f\u00fcr die <b>Finanzen, Kalkulationen und das Controlling</b> zust\u00e4ndig \u2013 also f\u00fcr alles, was mit Ihren Zahlen, Wirtschaftspl\u00e4nen und Abrechnungen zu tun hat.</li>
+    <li>Derzeit arbeite ich auf die <b>Zertifizierung nach \u00a7 26a WEG</b> hin, um Niko k\u00fcnftig auch aktiv in der Objektverwaltung nach au\u00dfen unterst\u00fctzen zu k\u00f6nnen.</li>
+  </ul>
+  <div class="note">\u2192 \u00dcbergabe an Niko</div>`},
+{ id:"k5", spk:"Niko", tag:"Karte 5", dur:"2,5 Min.", title:"Hausverwaltung neu gedacht", html:`
+  <ul>
+    <li>Das Image der Hausverwaltung ist nicht das beste \u2013 <b>das haben wir gerade an Ihren Antworten gemerkt</b>. Viele Verwaltungen arbeiten nur noch ihre Routinen ab, sind mit den einfachsten Anfragen \u00fcberlastet und kaum erreichbar. Genau da wollen wir nicht hin.</li>
+    <li>Unser Motto: <b>Hausverwaltung, neu gedacht.</b></li>
+    <li>Uns erhalten Sie <b>im Doppelpack</b> \u2013 wir treten als Team f\u00fcr Sie auf, nicht als einzelner Ansprechpartner. Wenn einer von uns ausf\u00e4llt oder sich frecherweise einmal im Jahr einen Urlaub g\u00f6nnt, ist der andere weiterhin f\u00fcr Sie da.</li>
+    <li>Wir sind <b>Ihr Dienstleister auf partnerschaftlicher Ebene, nicht Ihre Vorgesetzten</b>. Wir machen das, was Ihre Gemeinschaft von uns erwartet \u2013 und zwar so, dass Sie davon nichts mitbekommen.</li>
+    <li>Erreichbarkeit machen wir Ihnen so einfach wie m\u00f6glich: <b>Anrufen</b>, wenn Sie den direkten Draht m\u00f6gen \u2013 oder <b>WhatsApp, E-Mail und unser kostenfreies Portal</b>, wenn Sie gerade f\u00fcnf andere Dinge gleichzeitig erledigen.</li>
+    <li>Und ganz wichtig: Wer den <b>Postweg</b> bevorzugt, bekommt den Brief in den Briefkasten \u2013 mit oder ohne E-Mail-Adresse.</li>
+  </ul>
+  <div class="say"><small>W\u00f6rtlich</small>Gute Verwaltung sieht man nicht. Aber wenn Sie uns pers\u00f6nlich brauchen, stehen wir an Ihrer Seite. \u2013 Zum Portal kann Ihnen mein Kollege ein paar Worte sagen.</div>
+  <div class="note">\u2192 \u00dcbergabe an Emre</div>`},
+{ id:"k6", spk:"Emre", tag:"Karte 6", dur:"2 Min.", title:"Das HB-Cockpit", html:`
+  <ul>
+    <li>\u00dcber unser <b>HB-Cockpit</b> haben Sie rund um die Uhr Zugriff auf alles, was Ihre Immobilie betrifft: <b>Protokolle, Abrechnungen, Wirtschaftspl\u00e4ne, Teilungserkl\u00e4rung, Versicherungspolicen, Energieausweis</b> \u2013 digital an einem Ort statt in Ordnern, an die Sie nur zu B\u00fcrozeiten kommen.</li>
+    <li>Anliegen melden Sie direkt im Portal und sehen jederzeit den <b>Bearbeitungsstand in Echtzeit</b>: wer zust\u00e4ndig ist, was bereits veranlasst wurde und wann es weitergeht. Sie m\u00fcssen nicht nachfragen, um den Stand zu kennen.</li>
+    <li>Wichtige Informationen \u2013 Handwerkertermine, Schlie\u00dfzeiten \u2013 finden Sie am <b>digitalen Schwarzen Brett</b>, ohne dass eine E-Mail untergeht. Ihre Einheiten samt Daten und Ansprechpartnern haben Sie ebenfalls immer im Blick.</li>
+    <li>Der entscheidende Unterschied: Das Portal ist <b>keine zugekaufte Standardsoftware, sondern unsere eigene Entwicklung</b>. Wenn eine Gemeinschaft eine Auswertung anders braucht oder eine Funktion vermisst, warten wir nicht auf das n\u00e4chste Release eines fremden Anbieters \u2013 wir setzen es um. W\u00fcnsche aus dem Eigent\u00fcmer-Alltag werden zu Funktionen, oft innerhalb weniger Tage.</li>
+  </ul>
+  <div class="say"><small>W\u00f6rtlich</small>Sollten Sie also jemals nachts um drei Uhr Ihre Abrechnung brauchen \u2013 im HB-Cockpit finden Sie sie. Jederzeit.</div>
+  <div class="note">\u2192 \u00dcbergabe an Niko</div>`},
+{ id:"k7", spk:"Niko", tag:"Karte 7", dur:"1,5 Min.", title:"Abrechnung: Empfehlung zum Beschluss", html:`
+  <ul>
+    <li>Wo wir gerade bei der Abrechnung sind: Auf der heutigen Tagesordnung steht, dass der <b>Abrechnungszeitraum f\u00fcr das erste Jahr auf 15 Monate</b> ge\u00e4ndert werden soll.</li>
+    <li>Unsere Empfehlung: <b>Fassen Sie diesen Beschluss nicht in diesem Wortlaut.</b> Gerade die vermietenden Eigent\u00fcmer unter Ihnen k\u00f6nnten die Abrechnung f\u00fcr 2026 dann nicht mehr an ihre Mieter weitergeben.</li>
+    <li>Wenn wir den Weg gemeinsam gehen, erhalten Sie von uns eine <b>abgeschlossene Jahresabrechnung f\u00fcr das Kalenderjahr 2026</b> und eine <b>f\u00fcr das Jahr 2027</b> \u2013 das Wirtschaftsjahr bleibt, wie Sie es kennen.</li>
+    <li>So rechnen Sie die Betriebskosten <b>fristgerecht</b> mit Ihren Mietern ab \u2013 ohne K\u00fcrzungsrisiko und ohne Streit.</li>
+  </ul>
+  <div class="note">\u2192 \u00dcbergabe an Emre</div>`},
+{ id:"k8", spk:"Emre", tag:"Karte 8", dur:"1,5 Min.", title:"Unser Eindruck von Ihrer Anlage", html:`
+  <ul>
+    <li>Wir haben Ihre Liegenschaft am <b>9. Juli gemeinsam mit Frau Brilsky und Herrn Beurer</b> besichtigt.</li>
+    <li>Wir sagen das nicht als Floskel: <b>F\u00fcr das Baujahr 1973 steht das Geb\u00e4ude \u00fcberraschend gut da.</b></li>
+    <li>Die <b>Treppenh\u00e4user und Allgemeinfl\u00e4chen</b> sind gepflegt und sauber. Man sieht, dass die <b>Hausmeisterin im Haus lebt</b> \u2013 und das zahlt sich sichtbar aus.</li>
+    <li>Auch die <b>Bausubstanz</b> wurde \u00fcber die letzten f\u00fcnfzig Jahre ordentlich gepflegt und in Schuss gehalten. Der <b>Keller ist trocken und aufger\u00e4umt</b> \u2013 das ist bei Geb\u00e4uden aus den Siebzigern nicht unbedingt der Standard.</li>
+  </ul>
+  <div class="note">\u2192 \u00dcbergabe an Niko</div>`},
+{ id:"k9", spk:"Niko", tag:"Karte 9", dur:"2,5 Min.", title:"Haustechnik & Sanierung mit Augenma\u00df", html:`
+  <ul>
+    <li>Das stimmt \u2013 und auch bei der Haustechnik haben Sie mit der <b>neuen Heizung definitiv die richtige Entscheidung getroffen</b>.</li>
+    <li><b>Ihre Anlage braucht keine Kernsanierung</b> \u2013 das konnten wir bei der Besichtigung feststellen. Wir m\u00f6chten daher gemeinsam mit Ihnen eine <b>Vision f\u00fcr die Zukunft</b> entwickeln: Mit kosteng\u00fcnstigen Kosmetikarbeiten l\u00e4sst sich hier viel bewirken und die Anlage zukunftsf\u00e4hig halten. <b>Das stabilisiert das Hausgeld und die R\u00fccklage.</b></li>
+    <li>Wir sind gro\u00dfe Fans von Sanierungen und Modernisierungen \u2013 aber wir schreiben uns auf die Brust, sie <b>nur dort umzusetzen, wo sie ins Gesamtkonzept passen</b>.</li>
+    <li>Eine neue <b>W\u00e4rmepumpe ohne die passende D\u00e4mmung ist herausgeworfenes Geld</b>. So etwas rechnen wir f\u00fcr Sie durch, damit Sie eine belastbare Entscheidungsgrundlage haben.</li>
+    <li>Nat\u00fcrlich k\u00f6nnten wir Ihnen auch eine gro\u00dfe <b>Solaranlage</b> verkaufen \u2013 Platz auf dem Dach h\u00e4tten Sie. Aber wenn die Einspeiseverg\u00fctung Jahr f\u00fcr Jahr sinkt, \u00fcberlegen wir f\u00fcr Sie zweimal, ob das sinnvoll ist. <b>Amortisiert sich eine Ma\u00dfnahme nicht in angemessener Zeit, investieren wir weder Energie noch Geld auf Biegen und Brechen</b> \u2013 sondern suchen die Option, die zu den Bed\u00fcrfnissen Ihrer Anlage passt.</li>
+  </ul>`},
+{ id:"k10", spk:"Niko", tag:"Karte 10", dur:"1 Min.", title:"Abschluss \u00b7 Fragerunde er\u00f6ffnen", html:`
+  <ul>
+    <li>Damit komme ich zur\u00fcck zu meiner Frage vom Anfang \u2013 <b>hier 1\u20132 Stichworte aus den Antworten aufgreifen</b> (\u201ENicht erreichbar, keine R\u00fcckmeldung...\u201C).</li>
+    <li>Wir gehen die Hausverwaltung <b>mit frischem Wind</b> an. Wenn Ihre Gemeinschaft gut und flexibel nach Ihren Bed\u00fcrfnissen verwaltet wird, sorgt das f\u00fcr <b>Frieden in der Gemeinschaft und ein L\u00e4cheln im Treppenhaus</b>.</li>
+    <li>Einige von Ihnen haben wir bereits kennengelernt, Ihre Anlage kennen wir von unserer Begehung \u2013 <b>diesen Anfang w\u00fcrden wir gerne mit Ihnen fortsetzen</b>, um unser Versprechen auch beweisen zu k\u00f6nnen.</li>
+  </ul>
+  <div class="say"><small>W\u00f6rtlich</small>Unser Versprechen an Sie ist: Wir machen\u2019s besser. \u2013 Und jetzt freuen wir uns auf Ihre Fragen.</div>`},
+];
+
+const stage = document.getElementById('stage');
+const progress = document.getElementById('progress');
+let idx = 0, speakers = {};
+
+CARDS.forEach((c,i)=>{
+  const el = document.createElement('section');
+  el.className = 'card' + (c.cover?' cover':'') + (c.qa?' qa-card':'');
+  el.dataset.i = i;
+  let head = '';
+  if(!c.cover){
+    head = `<div class="eyebrow"><span class="tag">${c.tag}</span>${c.dur?`<span class="dur">${c.dur}</span>`:''}</div><h1>${c.title}</h1>`;
+  }
+  el.innerHTML = head + c.html;
+  stage.appendChild(el);
+  const seg = document.createElement('div');
+  seg.className = 'seg' + (c.qa||c.id==='qd'?' qa':'');
+  progress.appendChild(seg);
+});
+const cardEls = [...stage.querySelectorAll('.card')];
+const segs = [...progress.children];
+const spkBtn = document.getElementById('spkBtn');
+const counter = document.getElementById('counter');
+const prevB = document.getElementById('prev'), nextB = document.getElementById('next');
+
+async function loadSpeakers(){
+  try{ const r = await window.storage.get('pitch-markdorfer-speakers'); if(r&&r.value) speakers = JSON.parse(r.value);}catch(e){}
+  render();
+}
+function saveSpeakers(){ try{ window.storage.set('pitch-markdorfer-speakers', JSON.stringify(speakers)); }catch(e){} }
+
+function render(){
+  cardEls.forEach((el,i)=>{
+    el.classList.toggle('active', i===idx);
+    el.classList.toggle('back', i<idx);
+  });
+  segs.forEach((s,i)=>s.classList.toggle('done', i<=idx));
+  counter.textContent = (idx+1)+' / '+CARDS.length;
+  prevB.disabled = idx===0; nextB.disabled = idx===CARDS.length-1;
+  const v = speakers[CARDS[idx].id] ?? CARDS[idx].spk ?? '';
+  spkBtn.dataset.v = v; spkBtn.textContent = v || 'offen';
+}
+function go(d){ idx = Math.max(0, Math.min(CARDS.length-1, idx+d)); render(); }
+
+spkBtn.addEventListener('click',()=>{
+  const cycle = ['','Niko','Emre','Beide'];
+  const cur = speakers[CARDS[idx].id] ?? CARDS[idx].spk ?? '';
+  const nxt = cycle[(cycle.indexOf(cur)+1)%cycle.length];
+  speakers[CARDS[idx].id]=nxt;
+  saveSpeakers(); render();
+});
+prevB.addEventListener('click',()=>go(-1));
+nextB.addEventListener('click',()=>go(1));
+document.getElementById('zoneL').addEventListener('click',()=>go(-1));
+document.getElementById('zoneR').addEventListener('click',()=>go(1));
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' ') go(1);
+  if(e.key==='ArrowLeft') go(-1);
+});
+let tx=null;
+stage.addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+stage.addEventListener('touchend',e=>{
+  if(tx===null) return;
+  const dx = e.changedTouches[0].clientX - tx;
+  if(Math.abs(dx)>60) go(dx<0?1:-1);
+  tx=null;
+},{passive:true});
+
+/* Stopwatch */
+const timerBtn = document.getElementById('timer');
+let t0=null, acc=0, tick=null;
+function fmt(ms){const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+timerBtn.addEventListener('click',()=>{
+  if(tick){ clearInterval(tick); tick=null; acc+= Date.now()-t0; timerBtn.classList.remove('run'); }
+  else{ t0=Date.now(); timerBtn.classList.add('run'); tick=setInterval(()=>{timerBtn.textContent=fmt(acc+Date.now()-t0)},500); }
+});
+timerBtn.addEventListener('dblclick',()=>{clearInterval(tick);tick=null;acc=0;timerBtn.textContent='00:00';timerBtn.classList.remove('run')});
+
+loadSpeakers();
+</script>
+</body>
+</html>
